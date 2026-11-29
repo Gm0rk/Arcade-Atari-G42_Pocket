@@ -9,11 +9,11 @@ each with its own bitstream, name, button labels and folders: **Road Riot 4WD** 
 **Guardians of the 'Hood** and **Danger Express**. One Quartus project builds them, one revision
 per game.
 
-> **Status: Build 2, not yet compiled through in Quartus or run on a Pocket** (Build 1 stopped in
-> Analysis & Synthesis; Build 2 fixes that). The three bitstreams lint
-> clean, a Verilator simulation of the Pocket board (loader, SDRAM, PSRAM, SRAM, save slot, video
-> output) passes; block RAM is estimated at about 280 of the Pocket's 308 M10K and logic at well
-> under the ALM limit. Read
+> **Status: Build 3, not yet compiled through in Quartus or run on a Pocket.** Build 2's Guardians
+> compile did not fit (31,756 of 18,480 ALMs: four memories built from registers); Build 3 makes
+> them block RAM. The three bitstreams lint clean, a Verilator simulation of the Pocket board
+> (loader, SDRAM, PSRAM, SRAM, save slot, video output) passes, and the changed memories match the
+> MiSTer core's clock for clock. Expected: about 277 of 308 M10K, 7,000 to 8,000 ALMs. Read
 > [`docs/POCKET_PORT.md`](docs/POCKET_PORT.md) first.
 
 ## Games
@@ -35,7 +35,7 @@ per game.
 | `rtl/` | the G42 core's RTL (MiSTer Build 8), with the Pocket build options |
 | `rtl/pocket/` | the Pocket glue: the board wrapper, ROM loader, save slot, PSRAM and SRAM controllers, video and audio out |
 | `tools/` | `make_release.py` (each game's core), `pocket_rom_pack.py` (MRA + MAME zip -> `.rom`), `g42_rom_format.py`, `rbf_reverse.py`, `make_images.py` |
-| `sim_pocket/` | lint script and the Pocket board simulation (Verilator) |
+| `sim_pocket/` | lint script, the Pocket board simulation, the memories against the MiSTer core's (Verilator) |
 | `mra/` | the MRAs (used by the packer) |
 
 ## Build and install
