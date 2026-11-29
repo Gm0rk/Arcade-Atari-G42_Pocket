@@ -1,6 +1,6 @@
 {
   "name": "Gm0rk.AtariG42",
-  "zip_name": "{name}_{version}",
+  "zip_name": "{author}_{shortname}_{version}",
   "fallback_image": "dist/platforms/_images/atari_g42.bin",
   "cores": [
     {
@@ -162,7 +162,8 @@
         "year": 1992,
         "manufacturer": "Atari Games"
       },
-      "platform_image": "dist/platforms/_images/g42_guardian.bin"
+      "platform_image": "dist/platforms/_images/guardian.bin",
+      "icon": "dist/guardian.bin"
     },
     {
       "source": ".",
@@ -241,7 +242,8 @@
     }
   ],
   "roms": {
-    "plugin": "tools/g42_rom_format.py"
+    "plugin": "tools/g42_rom_format.py",
+    "platform": "g42_guardian"
   },
   "copy": [
     "dist/assets"
