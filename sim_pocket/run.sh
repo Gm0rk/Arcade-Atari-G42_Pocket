@@ -19,7 +19,7 @@ if [ ! -x obj_tb/tb_pocket ] || [ -n "$(find $R tb_pocket.sv sdram_chip.sv async
     $(ls $R/cpu/*.sv $R/board/*.sv $R/asic65/*.sv $R/video/*.sv) \
     $(ls $R/video/mob/*.sv | grep -v rle_pkg) \
     $R/jsa3/g42_jsa3.sv $R/jsa3/g42_sound_comm.sv \
-    $R/mem/g42_dpram.sv $R/mem/g42_dpram_d2k.sv $R/mem/g42_tdpram.sv $R/mem/g42_rom_loader.sv \
+    $R/mem/g42_dpram.sv $R/mem/g42_dpram_d2k.sv $R/mem/g42_tdpram.sv $R/mem/g42_sdpram.sv $R/mem/g42_rom_loader.sv \
     $R/mem/g42_sdram_arb.sv $R/mem/g42_sdram_selftest.sv $R/mem/sdram.sv \
     $R/debug/g42_dbg_text.sv $R/g42_core.sv \
     $(ls $R/jt51/hdl/*.v $R/jt6295/hdl/*.v) \
