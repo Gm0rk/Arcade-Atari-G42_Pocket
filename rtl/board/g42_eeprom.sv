@@ -16,13 +16,15 @@
 //  All loads happen with the game held in reset. The array starts as $FF,
 //  like a blank part, in case a set has no factory image.
 //
-//  Pocket: the array is 512 words of four bytes (byte n of the part is lane
-//  n[1:0] of word n[10:2]) so that a second read port, b_*, gives the save
-//  slot four bytes at a time on the bridge's clock: the Pocket takes the
-//  word it latched at a read strobe (rtl/pocket/pocket_nvram.sv), and
-//  there is no time for four byte reads on another clock. Each read port is
-//  a copy of the array (2 M10K each), as the two byte read ports were.
-//  Modified for Arcade-Atari-G42_Pocket (2026): the four-byte array and the
+//  Storage: one explicit block RAM (g42_sdpram) per read port, all three
+//  written together by the one write port: u_cpu for the 68000, u_nv for
+//  the MiSTer NVRAM save (unused on the Pocket, so Quartus removes it) and
+//  u_bridge for the Pocket save slot, which reads four bytes at a time on
+//  the bridge's clock (2048 x 8 write, 512 x 32 read). The copies hold the
+//  bytes inverted, so their power-up zeros read as the blank part's $FF.
+//  An inferred array with these read ports was built from registers by
+//  Quartus 18.1 (16,000 of them, on the Pocket).
+//  Modified for Arcade-Atari-G42_Pocket (2026): the explicit copies and the
 //  b_* port (unused on MiSTer).
 //
 //  Clock domain: clk_sys; b_* on bclk.
@@ -60,12 +62,6 @@ module g42_eeprom (
 	output logic        nv_dirty      // one clock per accepted 68000 write
 );
 
-	logic [3:0][7:0] mem [512];
-
-	initial begin
-		for (int i = 0; i < 512; i++) mem[i] = 32'hFFFFFFFF;
-	end
-
 	//------------------------------------------------------------------------
 	// Unlock: set by a write to $E00060, cleared by the next accepted write
 	//------------------------------------------------------------------------
@@ -102,33 +98,45 @@ module g42_eeprom (
 		end
 	end
 
-	// Byte-enabled writes in the form Quartus's RAM templates use (a constant
-	// lane index per enable), so the array is inferred as block RAM.
-	wire [3:0] lane_we = we ? (4'b0001 << wa[1:0]) : 4'b0000;
+	//------------------------------------------------------------------------
+	// The copies, one per read port (bytes stored inverted: zero = $FF)
+	//------------------------------------------------------------------------
+	logic [7:0]  cpu_q, nv_q;
+	logic [31:0] b_qn;
 
-	always_ff @(posedge clk) begin
-		if (lane_we[0]) mem[wa[10:2]][0] <= wd;
-		if (lane_we[1]) mem[wa[10:2]][1] <= wd;
-		if (lane_we[2]) mem[wa[10:2]][2] <= wd;
-		if (lane_we[3]) mem[wa[10:2]][3] <= wd;
-	end
+	g42_sdpram #(.DW_W(8), .AW_W(11)) u_cpu (
+		.clk_w (clk),
+		.we    (we),
+		.waddr (wa),
+		.wdata (~wd),
+		.clk_r (clk),
+		.raddr (cpu_addr),
+		.rdata (cpu_q)
+	);
 
-	// Each read port takes its word and the lane to pick, the lane select
-	// being one register like the word.
-	logic [31:0] cpu_word, nv_word;
-	logic [1:0]  cpu_lane, nv_lane;
+	g42_sdpram #(.DW_W(8), .AW_W(11)) u_nv (
+		.clk_w (clk),
+		.we    (we),
+		.waddr (wa),
+		.wdata (~wd),
+		.clk_r (clk),
+		.raddr (nv_addr),
+		.rdata (nv_q)
+	);
 
-	always_ff @(posedge clk) begin
-		cpu_word <= mem[cpu_addr[10:2]];
-		cpu_lane <= cpu_addr[1:0];
-		nv_word  <= mem[nv_addr[10:2]];
-		nv_lane  <= nv_addr[1:0];
-	end
+	g42_sdpram #(.DW_W(8), .AW_W(11), .DW_R(32), .AW_R(9), .DUAL_CLOCK(1'b1)) u_bridge (
+		.clk_w (clk),
+		.we    (we),
+		.waddr (wa),
+		.wdata (~wd),
+		.clk_r (bclk),
+		.raddr (b_addr),
+		.rdata (b_qn)
+	);
 
-	assign cpu_dout = cpu_word[8*cpu_lane +: 8];
-	assign nv_dout  = nv_word[8*nv_lane +: 8];
-
-	always_ff @(posedge bclk) b_q <= mem[b_addr];
+	assign cpu_dout = ~cpu_q;
+	assign nv_dout  = ~nv_q;
+	assign b_q      = ~b_qn;
 
 endmodule
 
