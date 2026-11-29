@@ -793,6 +793,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/jsa3/g42_jsa3.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_dpram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_dpram_d2k.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_tdpram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_sdpram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_rom_loader.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_sdram_arb.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/mem/g42_sdram_selftest.sv
@@ -816,15 +817,14 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/pocket/g42_psram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/pocket/g42_sram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/pocket/g42_pocket.sv
 
-# Area first. v0.1.0 used the MiSTer core's speed settings (high performance effort, speed,
-# retiming, register duplication) and did not fit: 20,219 of 18,480 ALMs. The Pocket's
-# FPGA has less than half the MiSTer's logic, so the first job is to fit; timing is next.
+# Area first, as the T-Unit Pocket port: the Pocket's FPGA has less than half the MiSTer's
+# logic, so fitting comes first; with MUX_RESTRUCTURE ON and SAFE_STATE_MACHINE OFF above.
+# None of these changes what the logic does.
 set_global_assignment -name OPTIMIZATION_MODE "AGGRESSIVE AREA"
 set_global_assignment -name OPTIMIZATION_TECHNIQUE AREA
-# v0.1.1 (area) still needed 18,974 of 18,480 ALMs. v0.1.2 also lets synthesis restructure
-# multiplexers (MUX_RESTRUCTURE ON above; the template had it OFF), share arithmetic between
-# exclusive branches, drop redundant cells, and leaves state machines unprotected (SAFE_STATE_MACHINE
-# OFF above, as in the MiSTer core's compile). None of these changes what the logic does.
+# M10K is the Pocket's scarce resource: keep the sound chips' short shift registers in
+# logic (they took 12 M10K for 3,246 bits in the first Guardians compile).
+set_global_assignment -name AUTO_SHIFT_REGISTER_RECOGNITION OFF
 set_global_assignment -name AUTO_RESOURCE_SHARING ON
 set_global_assignment -name REMOVE_REDUNDANT_LOGIC_CELLS ON
 set_global_assignment -name FINAL_PLACEMENT_OPTIMIZATION ALWAYS
