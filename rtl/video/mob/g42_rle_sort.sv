@@ -48,9 +48,11 @@ module g42_rle_sort (
 	//  Storage: {valid, object} per entry, one M10K each
 	//========================================================================
 	// head[] keeps one read and one write address so it stays a RAM.
+	// Both are explicit block RAMs (g42_sdpram): Quartus 18.1 built the
+	// inferred arrays from registers on the Pocket (most likely its
+	// resource-aware RAM inference).
+	// Modified for Arcade-Atari-G42_Pocket (2026).
 	//========================================================================
-	logic [8:0] head [256];
-	logic [8:0] nxt  [256];
 
 	logic [7:0] head_raddr, head_waddr;
 	logic [8:0] head_wdata, head_q;
@@ -62,15 +64,25 @@ module g42_rle_sort (
 	logic [7:0] nxt_waddr;
 	logic [8:0] nxt_wdata;
 
-	always_ff @(posedge clk) begin
-		if (head_we) head[head_waddr] <= head_wdata;
-		head_q <= head[head_raddr];
-	end
+	g42_sdpram #(.DW_W(9), .AW_W(8)) u_head (
+		.clk_w (clk),
+		.we    (head_we),
+		.waddr (head_waddr),
+		.wdata (head_wdata),
+		.clk_r (clk),
+		.raddr (head_raddr),
+		.rdata (head_q)
+	);
 
-	always_ff @(posedge clk) begin
-		if (nxt_we) nxt[nxt_waddr] <= nxt_wdata;
-		nxt_q <= nxt[nxt_raddr];
-	end
+	g42_sdpram #(.DW_W(9), .AW_W(8)) u_nxt (
+		.clk_w (clk),
+		.we    (nxt_we),
+		.waddr (nxt_waddr),
+		.wdata (nxt_wdata),
+		.clk_r (clk),
+		.raddr (nxt_raddr),
+		.rdata (nxt_q)
+	);
 
 	//========================================================================
 	//  Control
