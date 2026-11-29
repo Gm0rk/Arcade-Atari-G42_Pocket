@@ -1,0 +1,24 @@
+# Quartus
+db/
+incremental_db/
+output_files/
+*.rbf
+*.rbf_r
+*.qws
+*.sof
+*.pof
+*.summary
+*.rpt
+# simulation
+sim_pocket/obj_*/
+sim_pocket/out/
+# release
+release/
+sim_pocket/obj_tb.log
+sim_pocket/*.mem
+sim_pocket/prog/test_rom.hex
+sim_pocket/prog/test_rom.rom
+# Python
+__pycache__/
+sim_pocket/*.raw
+info.txt
