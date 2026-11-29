@@ -67,15 +67,22 @@ module g42_rle_checksum
 	//========================================================================
 	localparam [24:0] RLE_MAX_BYTES = 25'h800000;   // 8 MB
 
-	logic [15:0] sums [256];
+	// An explicit block RAM (g42_sdpram): Quartus 18.1 built the inferred array
+	// from registers on the Pocket (most likely its resource-aware RAM inference).
+	// Modified for Arcade-Atari-G42_Pocket (2026).
 	logic [7:0]  sum_raddr, sum_waddr;
 	logic [15:0] sum_wdata, sum_q;
 	logic        sum_we;
 
-	always_ff @(posedge clk) begin
-		if (sum_we) sums[sum_waddr] <= sum_wdata;
-		sum_q <= sums[sum_raddr];
-	end
+	g42_sdpram #(.DW_W(16), .AW_W(8)) u_sums (
+		.clk_w (clk),
+		.we    (sum_we),
+		.waddr (sum_waddr),
+		.wdata (sum_wdata),
+		.clk_r (clk),
+		.raddr (sum_raddr),
+		.rdata (sum_q)
+	);
 
 	wire [24:0] rle_offset    = load_addr - SDR_RLE;
 	wire        in_rle_region = load_active && (load_addr >= SDR_RLE)
