@@ -22,3 +22,5 @@ sim_pocket/prog/test_rom.rom
 __pycache__/
 sim_pocket/*.raw
 info.txt
+CHANGELOG.md
+COMMIT.md
