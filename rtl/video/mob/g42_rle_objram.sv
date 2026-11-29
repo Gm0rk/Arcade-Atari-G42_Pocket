@@ -73,9 +73,11 @@ module g42_rle_objram (
 	//========================================================================
 	// {w0[15:0], w1[11:4], w2[15:6], w3[15:6], w4[15:0]} = 60 bits x 256:
 	// two M10K (256 x 40 each). Written once per object when its last word
-	// arrives, from the words collected below.
+	// arrives, from the words collected below. An explicit block RAM
+	// (g42_sdpram): Quartus 18.1 built the inferred array from 15,000
+	// registers on the Pocket (most likely its resource-aware RAM inference).
+	// Modified for Arcade-Atari-G42_Pocket (2026).
 	//========================================================================
-	logic [59:0] snap [256];
 
 	//========================================================================
 	//  Copy sequencer
@@ -125,8 +127,7 @@ module g42_rle_objram (
 				3'd3: w3 <= vram_dout[15:6];
 				3'd4: w4 <= vram_dout;
 				default: begin
-					// Word 6: the object is complete.
-					snap[cur_obj] <= {w0, w1, w2, w3, w4};
+					// Word 6: the object is complete (snap_we writes it).
 					push       <= 1'b1;
 					push_obj   <= cur_obj;
 					push_order <= vram_dout[7:0];
@@ -143,7 +144,18 @@ module g42_rle_objram (
 	//========================================================================
 	logic [59:0] q;
 
-	always_ff @(posedge clk) q <= snap[obj_index];
+	// the write in the sequencer's last-word clock (the default branch above)
+	wire snap_we = rst_n && !snap_start && active && vram_ack && (cur_w >= 3'd5);
+
+	g42_sdpram #(.DW_W(60), .AW_W(8)) u_snap (
+		.clk_w (clk),
+		.we    (snap_we),
+		.waddr (cur_obj),
+		.wdata ({w0, w1, w2, w3, w4}),
+		.clk_r (clk),
+		.raddr (obj_index),
+		.rdata (q)
+	);
 
 	wire [15:0] q_w0   = q[59:44];
 	wire [7:0]  q_w1   = q[43:36];      // w1[11:4]
