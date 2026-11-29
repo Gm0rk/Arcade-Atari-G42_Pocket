@@ -1,0 +1,29 @@
+{
+    "data": {
+        "magic": "APF_VER_1",
+        "data_slots": [
+            {
+                "name": "Game ROM",
+                "id": 0,
+                "required": true,
+                "parameters": "0x0",
+                "extensions": [
+                    "rom"
+                ],
+                "address": "0x10000000"
+            },
+            {
+                "name": "EEPROM",
+                "id": 1,
+                "required": false,
+                "parameters": "0x24",
+                "nonvolatile": true,
+                "extensions": [
+                    "sav"
+                ],
+                "size_maximum": "0x800",
+                "address": "0x20000000"
+            }
+        ]
+    }
+}

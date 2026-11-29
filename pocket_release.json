@@ -1,0 +1,249 @@
+{
+  "name": "Gm0rk.AtariG42",
+  "zip_name": "{name}_{version}",
+  "fallback_image": "dist/platforms/_images/atari_g42.bin",
+  "cores": [
+    {
+      "source": ".",
+      "bitstream": "src/fpga/output_files/RoadRiot4WD.rbf",
+      "game_ids": [
+        0
+      ],
+      "patch": {
+        "core.json": {
+          "core": {
+            "metadata": {
+              "shortname": "RoadRiot4WD",
+              "description": "Road Riot 4WD on Atari G42 hardware",
+              "author": "Gm0rk",
+              "platform_ids": [
+                "g42_roadriot"
+              ]
+            }
+          }
+        },
+        "input.json": {
+          "input": {
+            "controllers": [
+              {
+                "type": "default",
+                "mappings": [
+                  {
+                    "id": 0,
+                    "name": "Left Trigger",
+                    "key": "pad_btn_a"
+                  },
+                  {
+                    "id": 1,
+                    "name": "Right Trigger",
+                    "key": "pad_btn_b"
+                  },
+                  {
+                    "id": 2,
+                    "name": "Pedal",
+                    "key": "pad_trig_r"
+                  },
+                  {
+                    "id": 3,
+                    "name": "Start",
+                    "key": "pad_btn_start"
+                  },
+                  {
+                    "id": 4,
+                    "name": "Coin",
+                    "key": "pad_btn_select"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "interact.json": {
+          "interact": {
+            "variables": {
+              "$keep": {
+                "name": [
+                  "Service Mode",
+                  "Wheel Sensitivity"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "platform": {
+        "category": "Arcade",
+        "name": "Road Riot 4WD",
+        "year": 1991,
+        "manufacturer": "Atari Games"
+      },
+      "platform_image": "dist/platforms/_images/g42_roadriot.bin"
+    },
+    {
+      "source": ".",
+      "bitstream": "src/fpga/output_files/GuardiansOfTheHood.rbf",
+      "game_ids": [
+        2
+      ],
+      "patch": {
+        "core.json": {
+          "core": {
+            "metadata": {
+              "shortname": "GuardiansOfTheHood",
+              "description": "Guardians of the 'Hood on Atari G42 hardware",
+              "author": "Gm0rk",
+              "platform_ids": [
+                "g42_guardian"
+              ]
+            }
+          }
+        },
+        "input.json": {
+          "input": {
+            "controllers": [
+              {
+                "type": "default",
+                "mappings": [
+                  {
+                    "id": 0,
+                    "name": "Punch 1",
+                    "key": "pad_btn_y"
+                  },
+                  {
+                    "id": 1,
+                    "name": "Kick 1",
+                    "key": "pad_btn_b"
+                  },
+                  {
+                    "id": 2,
+                    "name": "Defend",
+                    "key": "pad_trig_r"
+                  },
+                  {
+                    "id": 3,
+                    "name": "Punch 2",
+                    "key": "pad_btn_x"
+                  },
+                  {
+                    "id": 4,
+                    "name": "Kick 2",
+                    "key": "pad_btn_a"
+                  },
+                  {
+                    "id": 5,
+                    "name": "Start",
+                    "key": "pad_btn_start"
+                  },
+                  {
+                    "id": 6,
+                    "name": "Coin",
+                    "key": "pad_btn_select"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "interact.json": {
+          "interact": {
+            "variables": {
+              "$keep": {
+                "name": [
+                  "Service Mode"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "platform": {
+        "category": "Arcade",
+        "name": "Guardians of the 'Hood",
+        "year": 1992,
+        "manufacturer": "Atari Games"
+      },
+      "platform_image": "dist/platforms/_images/g42_guardian.bin"
+    },
+    {
+      "source": ".",
+      "bitstream": "src/fpga/output_files/DangerExpress.rbf",
+      "game_ids": [
+        1
+      ],
+      "patch": {
+        "core.json": {
+          "core": {
+            "metadata": {
+              "shortname": "DangerExpress",
+              "description": "Danger Express (prototype) on Atari G42 hardware",
+              "author": "Gm0rk",
+              "platform_ids": [
+                "g42_dangerex"
+              ]
+            }
+          }
+        },
+        "input.json": {
+          "input": {
+            "controllers": [
+              {
+                "type": "default",
+                "mappings": [
+                  {
+                    "id": 0,
+                    "name": "Fire",
+                    "key": "pad_btn_a"
+                  },
+                  {
+                    "id": 1,
+                    "name": "Jump",
+                    "key": "pad_btn_b"
+                  },
+                  {
+                    "id": 2,
+                    "name": "Duck",
+                    "key": "pad_btn_x"
+                  },
+                  {
+                    "id": 3,
+                    "name": "Start",
+                    "key": "pad_btn_start"
+                  },
+                  {
+                    "id": 4,
+                    "name": "Coin",
+                    "key": "pad_btn_select"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "interact.json": {
+          "interact": {
+            "variables": {
+              "$keep": {
+                "name": [
+                  "Service Mode"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "platform": {
+        "category": "Arcade",
+        "name": "Danger Express",
+        "year": 1992,
+        "manufacturer": "Atari Games"
+      },
+      "platform_image": "dist/platforms/_images/g42_dangerex.bin"
+    }
+  ],
+  "roms": {
+    "plugin": "tools/g42_rom_format.py"
+  },
+  "copy": [
+    "dist/assets"
+  ]
+}
