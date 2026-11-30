@@ -27,7 +27,7 @@ A port of the [Arcade-Atari-G42 MiSTer core](https://github.com/Gm0rk/Arcade-Ata
 
 ROMs are not included.
 
-## Credits and licence
+## Credits and license
 
 - [MAME](https://www.mamedev.org/), the reference for the hardware's behaviour (`atarig42.cpp`
   and the files the MiSTer core lists). No MAME code is compiled into the core.
@@ -40,4 +40,4 @@ ROMs are not included.
 
 The core is released under the GNU General Public License v3.0 (`LICENSE`). fx68k, T65, JT51 and
 JT6295 keep their own licences and authorship. `src/fpga/apf/` is Analogue's openFPGA framework
-from the core template and stays under the licence in its own file headers.
+from the core template and stays under the license in its own file headers.
