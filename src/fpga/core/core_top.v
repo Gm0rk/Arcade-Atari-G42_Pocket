@@ -144,11 +144,16 @@ module core_top (
 //  and Core Settings (rtl/pocket/pocket_nvram.sv), the video output stage
 //  and the I2S output (rtl/pocket/pocket_audio.sv).
 //
-//  One bitstream per game. Each Quartus revision (RoadRiot4WD.qsf,
-//  GuardiansOfTheHood.qsf, DangerExpress.qsf) defines one of the macros
-//  below, which fixes the game's configuration bytes (the MRA's
-//  <rom index="1">) and the size of the object size table; hardware the
-//  game does not have is then removed by synthesis.
+//  One bitstream per game, or one for Guardians of the 'Hood and Danger
+//  Express together. Each Quartus revision (RoadRiot4WD.qsf,
+//  GuardiansOfTheHood.qsf, DangerExpress.qsf, AtariG42.qsf) defines one of
+//  the macros below. A game's macro fixes its configuration bytes (the MRA's
+//  <rom index="1">) and the size of the object size table; hardware the game
+//  does not have is then removed by synthesis. G42_SYSTEM fixes the bytes
+//  the two games share and takes the others from the ROM file's header, so
+//  the game is whichever file is loaded; Road Riot's files are refused (its
+//  bytes differ in the fixed bits), so its ASIC65 DSP and ADC are still
+//  removed, and the object size table is Guardians' (the larger).
 //
 //  Clock domains: clk_74a (APF bridge, I2S, controller inputs), clk_sys
 //  57.272727 MHz (the core), clk_ram 114.545454 MHz (SDRAM controller),
@@ -162,24 +167,49 @@ module core_top (
 // The game this bitstream is built for. The bytes are the MRAs'
 // <rom index="1">, the same for every set of a game: {game, SLOOP, flags,
 // MO palette base, PF palette base, MO colour mask, object count high, low}.
+// CFG_MASK: the bits a ROM file must match and the core takes from GAME_CFG;
+// the others come from the file's header.
 `ifdef G42_GAME_ROADRIOT
 	localparam [63:0] GAME_CFG = 64'h00_01_03_02_04_1F_03_40;
+	localparam [63:0] CFG_MASK = 64'hFF_FF_FF_FF_FF_FF_FF_FF;
 	localparam        PRESCAN  = 1024;     // 832 objects
+	localparam        NO_RR    = 0;
 `elsif G42_GAME_GUARDIAN
 	localparam [63:0] GAME_CFG = 64'h02_02_0C_04_00_3F_12_8E;
+	localparam [63:0] CFG_MASK = 64'hFF_FF_FF_FF_FF_FF_FF_FF;
 	localparam        PRESCAN  = 5120;     // 4750 objects
+	localparam        NO_RR    = 0;
 `elsif G42_GAME_DANGEREX
 	localparam [63:0] GAME_CFG = 64'h01_00_00_04_00_3F_10_00;
+	localparam [63:0] CFG_MASK = 64'hFF_FF_FF_FF_FF_FF_FF_FF;
 	localparam        PRESCAN  = 4096;     // 4096 objects
+	localparam        NO_RR    = 0;
+`elsif G42_SYSTEM
+	// Guardians 02_02_0C_04_00_3F_12_8E and Danger Express
+	// 01_00_00_04_00_3F_10_00: fixed are the bits they share (game id 7:2,
+	// SLOOP but bit 1, flags but bits 3:2, the three palette bytes); open
+	// the game id's low bits, SLOOP bit 1 (none or Guardians'), flags 3:2
+	// (Guardians' RTS at $080000 and 32768 tiles) and the object count.
+	// Road Riot (00_01_03_02_04_1F_03_40) differs in SLOOP bit 0, flags 1:0
+	// (the ADC and the ASIC65 DSP) and the palette bytes.
+	localparam [63:0] GAME_CFG = 64'h00_00_00_04_00_3F_00_00;
+	localparam [63:0] CFG_MASK = 64'hFC_FD_F3_FF_FF_FF_00_00;
+	localparam        PRESCAN  = 5120;     // Guardians' 4750 objects, Danger Express's 4096
+	localparam        NO_RR    = 1;
 `else
-	// No game macro: open one of the game revisions (Project > Revisions).
-	G42_no_game_selected__open_the_RoadRiot4WD_GuardiansOfTheHood_or_DangerExpress_revision no_game ();
+	// No game macro: open one of the revisions (Project > Revisions).
+	G42_no_game_selected__open_the_RoadRiot4WD_GuardiansOfTheHood_DangerExpress_or_AtariG42_revision no_game ();
 	localparam [63:0] GAME_CFG = 64'd0;
+	localparam [63:0] CFG_MASK = 64'hFF_FF_FF_FF_FF_FF_FF_FF;
 	localparam        PRESCAN  = 5120;
+	localparam        NO_RR    = 0;
 `endif
 
-// Bring-up status colours while the game is held (rtl/pocket/g42_pocket.sv)
-localparam DEBUG_STATUS = 1;
+// Bring-up status colours while the game is held, and the green block at the
+// start of a game (rtl/pocket/g42_pocket.sv). 0 in a release (as the T-Unit
+// port's): those frames are black. Set to 1 to diagnose a core that does not
+// start.
+localparam DEBUG_STATUS = 0;
 
 // ---------------------------------------------------------------------------
 // unused Pocket hardware (as the core template)
@@ -452,6 +482,8 @@ wire            running;
 
 g42_pocket #(
 	.GAME_CFG     ( GAME_CFG ),
+	.CFG_MASK     ( CFG_MASK ),
+	.NO_RR        ( NO_RR ),
 	.PRESCAN      ( PRESCAN ),
 	.DEBUG_STATUS ( DEBUG_STATUS )
 ) board (
