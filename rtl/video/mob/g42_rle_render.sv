@@ -94,16 +94,24 @@ module g42_rle_render
 
 	//========================================================================
 	//  Row banks: bank b, word i at {b, i}. Fetcher writes, emitter reads.
+	//  An explicit block RAM (g42_sdpram): Quartus 18.1 built the inferred
+	//  array from 8,000 registers in the Pocket's second compile, a block RAM
+	//  in the first (most likely its resource-aware RAM inference).
+	//  Modified for Arcade-Atari-G42_Pocket (2026).
 	//========================================================================
-	logic [15:0] bankmem [512];
 	logic [8:0]  bank_waddr, bank_raddr;
 	logic [15:0] bank_wdata, bank_q;
 	logic        bank_we;
 
-	always_ff @(posedge clk) begin
-		if (bank_we) bankmem[bank_waddr] <= bank_wdata;
-		bank_q <= bankmem[bank_raddr];
-	end
+	g42_sdpram #(.DW_W(16), .AW_W(9)) u_bankmem (
+		.clk_w (clk),
+		.we    (bank_we),
+		.waddr (bank_waddr),
+		.wdata (bank_wdata),
+		.clk_r (clk),
+		.raddr (bank_raddr),
+		.rdata (bank_q)
+	);
 
 	// Handover: bank_full[b] is set by the fetcher with its job (words in
 	// the bank, destination rows that use it) and cleared by the emitter
