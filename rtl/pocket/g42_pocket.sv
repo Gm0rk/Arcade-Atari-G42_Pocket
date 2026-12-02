@@ -16,9 +16,13 @@
 //             this bitstream's game
 //    picture  the core's, or frames of the same timing while it is held
 //
-//  One bitstream per game: GAME_CFG is the game's configuration bytes (the
-//  MRA's <rom index="1">), fixed by the Quartus revision (core_top.v), and
-//  hardware the game does not have is removed by synthesis.
+//  GAME_CFG is the configuration bytes (the MRA's <rom index="1">), fixed by
+//  the Quartus revision (core_top.v) in the bits CFG_MASK selects; hardware
+//  a fixed configuration rules out is removed by synthesis. A game's own
+//  bitstream fixes all of them. The system bitstream (Guardians of the 'Hood
+//  and Danger Express, NO_RR) fixes the bits the two games share and takes
+//  the others, and with them the game and its controls, from the ROM file's
+//  header (pocket_dl hdr_cfg).
 //
 //  Block RAM: the Pocket's FPGA has 308 M10K against the DE10-Nano's 553.
 //  The motion-object framebuffers (200) and the rest of the video stay on
@@ -51,6 +55,8 @@ module g42_pocket
 	import g42_pkg::*;
 #(
 	parameter [63:0]    GAME_CFG     = 64'd0,      // g42_cfg_t's bits (a plain vector, set from Verilog)
+	parameter [63:0]    CFG_MASK     = 64'hFFFF_FFFF_FFFF_FFFF,  // GAME_CFG's fixed bits; the rest the ROM file's
+	parameter bit       NO_RR        = 1'b0,       // no Road Riot 4WD (the system bitstream)
 	parameter int       PRESCAN      = 5120,
 	parameter bit       DEBUG_STATUS = 1'b1
 ) (
@@ -124,8 +130,10 @@ module g42_pocket
 );
 
 	// The game id is g42_cfg_t's first byte. Taken from the bits: Quartus 18.1
-	// does not allow a struct member in a constant expression.
-	localparam [7:0] GAME = GAME_CFG[63:56];
+	// does not allow a struct member in a constant expression. GAME_ID is
+	// the bitstream's, or the ROM file's where CFG_MASK leaves it open.
+	wire [63:0] hdr_cfg;
+	wire [7:0]  GAME_ID = (GAME_CFG[63:56] & CFG_MASK[63:56]) | (hdr_cfg[63:56] & ~CFG_MASK[63:56]);
 
 	//========================================================================
 	//  Clock-domain crossings of slow levels
@@ -156,7 +164,7 @@ module g42_pocket
 	wire [15:0] ld_prog_din;
 	wire        psram_busy;
 
-	pocket_dl #(.CFG(GAME_CFG)) dl (
+	pocket_dl #(.CFG(GAME_CFG), .CFG_MASK(CFG_MASK)) dl (
 		.clk_74a               (clk_74a),
 		.bridge_wr             (bridge_wr),
 		.bridge_addr           (bridge_addr),
@@ -182,6 +190,7 @@ module g42_pocket
 		.rom_ok                (rom_ok),
 		.hdr_seen              (hdr_seen),
 		.cfg_ok                (cfg_ok),
+		.hdr_cfg               (hdr_cfg),
 		.fifo_overflow         (fifo_overflow)
 	);
 
@@ -299,14 +308,14 @@ module g42_pocket
 	// Pocket keys: [0] up [1] down [2] left [3] right [4] A [5] B [6] X [7] Y
 	// [8] L [9] R [10] L2 [11] R2 [14] select [15] start; [31:28] the
 	// controller type. L2 on any controller is the test switch, held.
-	function automatic [31:0] pad2joy(input [31:0] k);
+	function automatic [31:0] pad2joy(input [31:0] k, input [7:0] game);
 		logic [31:0] j;
 		j    = 32'd0;
 		j[0] = k[3];
 		j[1] = k[2];
 		j[2] = k[1];
 		j[3] = k[0];
-		case (GAME)
+		case (game)
 		GAME_ROADRIOT: begin
 			j[4] = k[4];
 			j[5] = k[5];
@@ -349,9 +358,9 @@ module g42_pocket
 		j1_s1 <= cont1_joy;  j1_s2 <= j1_s1;
 	end
 
-	wire [31:0] joystick_0 = pad2joy(k1_s2);
-	wire [31:0] joystick_1 = pad2joy(k2_s2);
-	wire [31:0] joystick_2 = pad2joy(k3_s2);
+	wire [31:0] joystick_0 = pad2joy(k1_s2, GAME_ID);
+	wire [31:0] joystick_1 = pad2joy(k2_s2, GAME_ID);
+	wire [31:0] joystick_2 = pad2joy(k3_s2, GAME_ID);
 	wire [15:0] joystick_l_analog_0 = stick(k1_s2, j1_s2[15:0]);
 	wire [15:0] joystick_r_analog_0 = stick(k1_s2, j1_s2[31:16]);
 
@@ -405,6 +414,8 @@ module g42_pocket
 		.ROM_CACHE       (1'b0),
 		.CFG_CONST       (1'b1),
 		.CFG_VALUE       (GAME_CFG),
+		.CFG_MASK        (CFG_MASK),
+		.NO_RR           (NO_RR),
 		.PRESCAN_ENTRIES (PRESCAN),
 		.TRUTH_AW        (10),
 		.EXT_PROG        (1'b1),
@@ -414,6 +425,7 @@ module g42_pocket
 		.pll_locked          (locked),
 		.reset_in            (reset_in),
 		.run_gate            (idl_frame),
+		.cfg_hdr             (hdr_cfg),
 
 		.service             (service),
 		.cpu_div2            (1'b0),
