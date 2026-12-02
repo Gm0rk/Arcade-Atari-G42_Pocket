@@ -2,8 +2,8 @@
 //  Atari G42 for Analogue Pocket
 //  tb_eqv.sv -- the Pocket's explicit-RAM memories against the MiSTer core's
 //
-//  g42_rle_objram, g42_rle_sort, g42_rle_checksum and g42_eeprom as the
-//  Pocket builds them (g42_sdpram block RAMs) side by side with the MiSTer
+//  g42_rle_objram, g42_rle_sort, g42_rle_checksum, g42_rle_render and
+//  g42_eeprom as the Pocket builds them (g42_sdpram block RAMs) side by side with the MiSTer
 //  core's (inferred arrays; renamed *_ref by run.sh), the same random
 //  stimulus into both, every output compared every clock. The EEPROM's
 //  Pocket-only port (four bytes on another clock) is checked against the
@@ -54,6 +54,62 @@ module tb_eqv;
 		.cksum_start, .objram_word0(w0), .wr_addr(wa_d), .wr_data(wdat_d), .wr_en(we_d), .busy(bz_d));
 	wire [55:0] o3_r = {rw_r, wa_r, wdat_r, we_r, bz_r}, o3_d = {rw_d, wa_d, wdat_d, we_d, bz_d};
 
+	// ---------------- render ----------------
+	// One object at a time, its inputs held from start until done; ROM
+	// words random, acknowledged after a random wait.
+	logic        r_start; logic [22:0] r_ptr; logic [2:0] r_mode; logic [11:0] r_base; logic r_hflip;
+	logic [7:0]  r_y0; logic [8:0] r_nrows; logic [31:0] r_sy0; logic [25:0] r_dy, r_dx; logic [27:0] r_sx0;
+	logic [8:0]  r_dest0, r_bound; logic [11:0] r_limit; logic [15:0] r_rom_dout; logic r_rom_ack;
+	wire [24:0] ra_r, ra_d; wire rq_r, rq_d; wire [8:0] fx_r, fx_d; wire [7:0] fy_r, fy_d;
+	wire [11:0] fp_r, fp_d; wire fw_r, fw_d, dn_r, dn_d;
+	g42_rle_render_ref R5 (.clk, .rst_n(rst_n && r_rst_n), .start(r_start), .data_ptr(r_ptr), .mode(r_mode), .pix_base(r_base),
+		.hflip(r_hflip), .y0(r_y0), .nrows(r_nrows), .sourcey0(r_sy0), .dy(r_dy), .dx(r_dx), .sourcex0(r_sx0),
+		.dest0(r_dest0), .bound(r_bound), .src_limit(r_limit), .rom_addr(ra_r), .rom_req(rq_r), .rom_dout(r_rom_dout),
+		.rom_ack(r_rom_ack), .fb_x(fx_r), .fb_y(fy_r), .fb_pixel(fp_r), .fb_we(fw_r), .done(dn_r));
+	g42_rle_render     D5 (.clk, .rst_n(rst_n && r_rst_n), .start(r_start), .data_ptr(r_ptr), .mode(r_mode), .pix_base(r_base),
+		.hflip(r_hflip), .y0(r_y0), .nrows(r_nrows), .sourcey0(r_sy0), .dy(r_dy), .dx(r_dx), .sourcex0(r_sx0),
+		.dest0(r_dest0), .bound(r_bound), .src_limit(r_limit), .rom_addr(ra_d), .rom_req(rq_d), .rom_dout(r_rom_dout),
+		.rom_ack(r_rom_ack), .fb_x(fx_d), .fb_y(fy_d), .fb_pixel(fp_d), .fb_we(fw_d), .done(dn_d));
+	wire [62:0] o5_r = {ra_r, rq_r, fx_r, fy_r, fp_r, fw_r, dn_r}, o5_d = {ra_d, rq_d, fx_d, fy_d, fp_d, fw_d, dn_d};
+	logic r_busy, r_rst_n; int r_age, r_objs = 0, r_pix = 0, r_timeouts = 0, r_wait;
+	always @(posedge clk) begin
+		r_start <= 1'b0;
+		r_rst_n <= 1'b1;
+		if (!rst_n) begin
+			r_busy <= 1'b0; r_age <= 0;
+		end else if (!r_busy) begin
+			r_ptr <= $urandom; r_mode <= $urandom; r_base <= $urandom;
+			r_y0 <= $urandom % 216; r_nrows <= 1 + $urandom % 24; r_sy0 <= $urandom % 32'h00080000;
+			r_dy <= 26'h4000 + $urandom % 26'h30000; r_dx <= 26'h4000 + $urandom % 26'h30000;
+			r_sx0 <= $urandom % 28'h00100000; begin
+				// drawn from dest0 towards bound: rightwards, or leftwards with hflip
+				automatic int a = $urandom % 336, b = $urandom % 336;
+				automatic bit hf = $urandom;
+				automatic int lo = a < b ? a : b, hi = a < b ? b : a;
+				r_hflip <= hf; r_dest0 <= 9'(hf ? hi : lo); r_bound <= 9'(hf ? lo : hi);
+			end
+			r_limit <= $urandom;
+			r_start <= 1'b1; r_busy <= 1'b1; r_age <= 0; r_objs <= r_objs + 1;
+		end else begin
+			r_age <= r_age + 1;
+			if (dn_r) r_busy <= 1'b0;
+			else if (r_age > 60000) begin r_busy <= 1'b0; r_rst_n <= 1'b0; r_timeouts <= r_timeouts + 1; end
+		end
+		if (fw_r) r_pix <= r_pix + 1;
+		// ROM: answer a request after 1 to 8 clocks
+		r_rom_ack <= 1'b0;
+		if (rq_r && !r_rom_ack) begin
+			if (r_wait == 0) begin
+				r_rom_ack  <= 1'b1;
+				// a row's count word (fetcher in F_SKIP or F_HDR) fits the bank
+				r_rom_dout <= (R5.fstate == 3'd2 || R5.fstate == 3'd3) ? 16'($urandom % 48) : 16'($urandom);
+				r_wait     <= 1 + $urandom % 8;
+			end
+			else r_wait <= r_wait - 1;
+		end
+	end
+	initial r_wait = 1;
+
 	// ---------------- eeprom ----------------
 	logic [10:0] ca, da, na; logic [7:0] cd, dd, nd; logic cw, cu, dwe, nwr; logic [8:0] baddr;
 	wire [7:0] cq_r, cq_d, nq_r, nq_d; wire nd_r, nd_d; wire [31:0] bq;
@@ -89,6 +145,7 @@ module tb_eqv;
 			if (o2_r !== o2_d) begin errs++; if (errs < 10) $display("%0d sort %h / %h", cyc, o2_r, o2_d); end
 			if (o3_r !== o3_d) begin errs++; if (errs < 10) $display("%0d cksum %h / %h", cyc, o3_r, o3_d); end
 			if (o4_r !== o4_d) begin errs++; if (errs < 10) $display("%0d eeprom %h / %h", cyc, o4_r, o4_d); end
+			if (o5_r !== o5_d) begin errs++; if (errs < 10) $display("%0d render %h / %h", cyc, o5_r, o5_d); end
 			if (push) ch[0]++; if (wv_r && walk_next) ch[1]++; if (we_r) ch[2]++; if (nd_r) ch[3]++;
 		end
 	end
@@ -132,6 +189,7 @@ module tb_eqv;
 		repeat (300000) @(posedge clk);
 		rst_n = 0; repeat (3) @(posedge clk); rst_n = 1;
 		repeat (100000) @(posedge clk);
+		$display("render: %0d objects, %0d pixels written, %0d cut short", r_objs, r_pix, r_timeouts);
 		$display("snapshot writes %0d, non-zero object codes read %0d", snaps, nz);
 		$display("pushes %0d walks %0d cksum writes %0d eeprom writes %0d, bridge checks %0d", ch[0], ch[1], ch[2], ch[3], bchecks);
 		$display("%s (%0d mismatches)", errs == 0 ? "EQUIVALENT" : "DIFFERENT", errs);
