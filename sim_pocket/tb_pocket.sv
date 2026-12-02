@@ -28,6 +28,13 @@
 //  +nosave (no save file), +wronggame (a ROM file of another game: the
 //  screen turns red and the game stays held, so the run times out).
 //
+//  Built with TB_SYSTEM (sim_pocket/run.sh with SYSTEM=1), the board is the
+//  system bitstream's (core_top G42_SYSTEM: Guardians and Danger Express):
+//  the test ROM's header still says Danger Express, +guardian makes it say
+//  Guardians of the 'Hood, and +wronggame (Road Riot 4WD) is refused. The
+//  configuration the core runs with is reported and checked against the
+//  header's.
+//
 //  Copyright (C) 2026 Gm0rk - GPL-3.0-or-later
 //============================================================================
 
@@ -36,7 +43,18 @@
 module tb_pocket;
 	import g42_pkg::*;
 
+`ifdef TB_SYSTEM
+	// core_top.v G42_SYSTEM
+	localparam [63:0] GAME_CFG = 64'h00_00_00_04_00_3F_00_00;
+	localparam [63:0] CFG_MASK = 64'hFC_FD_F3_FF_FF_FF_00_00;
+	localparam int    PRESCAN  = 5120;
+	localparam bit    NO_RR    = 1'b1;
+`else
 	localparam [63:0] GAME_CFG = 64'h01_00_00_04_00_3F_10_00;   // Danger Express
+	localparam [63:0] CFG_MASK = 64'hFF_FF_FF_FF_FF_FF_FF_FF;
+	localparam int    PRESCAN  = 4096;
+	localparam bit    NO_RR    = 1'b0;
+`endif
 	localparam int    ROM_WORDS = 17408;
 
 	//------------------------------------------------------------------------
@@ -84,7 +102,8 @@ module tb_pocket;
 	wire         svc_test;
 	wire  [1:0]  sensitivity;
 
-	g42_pocket #(.GAME_CFG(GAME_CFG), .PRESCAN(4096), .DEBUG_STATUS(1'b1)) board (
+	g42_pocket #(.GAME_CFG(GAME_CFG), .CFG_MASK(CFG_MASK), .NO_RR(NO_RR), .PRESCAN(PRESCAN),
+	             .DEBUG_STATUS(1'b1)) board (
 		.clk_74a               (clk_74a),
 		.bridge_wr             (bridge_wr),
 		.bridge_addr           (bridge_addr),
@@ -326,6 +345,10 @@ module tb_pocket;
 		if (!$value$plusargs("burst=%d", burst)) burst = 0;
 		nosave = $test$plusargs("nosave");
 		$readmemh("prog/test_rom.hex", rom);
+		if ($test$plusargs("guardian")) begin                     // Guardians of the 'Hood's configuration
+			rom[1] = 32'h0202_0C04;
+			rom[2] = 32'h003F_128E;
+		end
 		if ($test$plusargs("wronggame")) rom[1] = 32'h0001_0302;   // Road Riot's configuration: a red screen, held
 
 		wait (sdram_init_done);
@@ -445,6 +468,10 @@ module tb_pocket;
 		$display("board: the game's raster differed from the idle frames' in %0d clocks", raster_errors);
 		fails += sdram.errors + psram.errors + sram.errors + v_errors + raster_errors;
 		if (board.fifo_overflow) begin $display("loader: the FIFO overflowed"); end
+		$display("board: the core runs configuration %h, the ROM file's header %h%h", board.core.cfg, rom[1], rom[2]);
+		if (!$test$plusargs("wronggame") && board.core.cfg !== {rom[1], rom[2]}) begin
+			$display("board: they differ"); fails++;
+		end
 		$display("%s (%0d failures)", fails == 0 ? "PASS" : "FAIL", fails);
 		$finish;
 	end
