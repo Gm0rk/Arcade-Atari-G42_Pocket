@@ -18,16 +18,16 @@
 #
 # Quartus Prime
 # Version 18.1.0 Build 625 09/12/2018 SJ Lite Edition
-# Date created = 23:33:19  November 30, 2026
+# Date created = 22:09:33  December 01, 2026
 #
 # -------------------------------------------------------------------------- #
 
 QUARTUS_VERSION = "18.1"
-DATE = "23:33:19  November 30, 2026"
+DATE = "22:09:33  December 01, 2026"
 
 # Revisions
 
-PROJECT_REVISION = "GuardiansOfTheHood"
 PROJECT_REVISION = "AtariG42"
+PROJECT_REVISION = "GuardiansOfTheHood"
 PROJECT_REVISION = "DangerExpress"
 PROJECT_REVISION = "RoadRiot4WD"
