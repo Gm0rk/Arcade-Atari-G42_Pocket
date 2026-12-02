@@ -25,6 +25,10 @@ sim_pocket/eqv/obj/
 sim_pocket/eqv/ref/
 sim_pocket/eqv/obj.log
 sim_pocket/obj_tb_sys.log
+
+# Pocket ROM Builder settings (your folders)
+tools/pocket_rom_builder/pocket_rom_builder_settings.json
+
 CHANGELOG.md
 COMMIT.md
 docs/
