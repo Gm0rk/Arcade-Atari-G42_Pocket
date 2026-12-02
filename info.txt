@@ -1,0 +1,3 @@
+Atari G42
+
+Arcade hardware by Atari Games, 1991-1992: A port of the Arcade-Atari-G42 MiSTer core.
