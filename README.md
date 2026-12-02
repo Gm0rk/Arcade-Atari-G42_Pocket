@@ -12,8 +12,8 @@ A port of [Gm0rk's Atari-G42 MiSTer core](https://github.com/Gm0rk/Arcade-Atari-
 
 | Game | Pocket core | Sets | Title Screen | Gameplay |
 |---|---|---|---|---|
-| Danger Express (prototype) | `Gm0rk.DangerExpress` | dangerex | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/DangerExpress.png" width="300" alt="Danger Express title screen"> | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/DangerExpress2.png" width="300" alt="Danger Express gameplay"> |
-| Guardians of the 'Hood | `Gm0rk.GuardiansOfTheHood` | guardian | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Guardians.png" width="300" alt="Guardians title screen"> | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Guardians2.png" width="300" alt="Guardians gameplay"> |
+| Danger Express (prototype) | `Gm0rk.DangerExpress` | dangerex | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/DangerExpress.png" width="400" alt="Danger Express title screen"> | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/DangerExpress2.png" width="400" alt="Danger Express gameplay"> |
+| Guardians of the 'Hood | `Gm0rk.GuardiansOfTheHood` | guardian | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Guardians.png" width="400" alt="Guardians title screen"> | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Guardians2.png" width="400" alt="Guardians gameplay"> |
 
 > **Note:** Road Riot 4WD is not supported.
 
