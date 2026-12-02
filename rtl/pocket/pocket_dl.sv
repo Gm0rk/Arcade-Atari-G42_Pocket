@@ -19,9 +19,12 @@
 //                = offset - 0x1000
 //    0x20000000  slot 1, the saved EEPROM (2 KB) -> ioctl index 2
 //
-//  The configuration of a Pocket bitstream is fixed (core_top: one Quartus
-//  revision per game), so the header's bytes are only compared with it: a
-//  ROM file of another game is not started (cfg_ok low, a red screen).
+//  The header's configuration bytes are compared with the bitstream's (CFG)
+//  in the bits CFG_MASK selects: a ROM file whose bytes differ there is not
+//  started (cfg_ok low, a red screen). A game's own bitstream fixes all 64
+//  bits (core_top: one Quartus revision per game); the system bitstream
+//  (Guardians of the 'Hood and Danger Express) fixes the bits the two games
+//  share and takes the rest from the header (hdr_cfg, to g42_core).
 //
 //  rom_ok: the host has said the slots are complete (dataslot_allcomplete),
 //  the FIFO is empty, the header was accepted and at least its length of
@@ -50,7 +53,8 @@
 module pocket_dl #(
 	parameter [7:0]  ROM_HI = 8'h10,           // bridge_addr[31:24] of the ROM slot
 	parameter [7:0]  NV_HI  = 8'h20,           // and of the save slot
-	parameter [63:0] CFG    = 64'd0            // the bitstream's game configuration
+	parameter [63:0] CFG      = 64'd0,         // the bitstream's game configuration
+	parameter [63:0] CFG_MASK = 64'hFFFF_FFFF_FFFF_FFFF  // the bits of it a ROM file must match
 ) (
 	// ---- APF bridge (clk_74a) ---------------------------------------------------
 	input  wire         clk_74a,
@@ -80,6 +84,7 @@ module pocket_dl #(
 	output logic        rom_ok,              // see above
 	output logic        hdr_seen,            // a header with the magic arrived
 	output logic        cfg_ok,              // ... and its game is this bitstream's
+	output wire  [63:0] hdr_cfg,             // the header's configuration bytes (held until the next header)
 	output logic        fifo_overflow        // sticky (clk_74a)
 );
 
@@ -281,7 +286,8 @@ module pocket_dl #(
 	always_ff @(posedge clk) fetch_d <= rst_n && fetch;
 
 	assign hdr_seen = hdr_magic;
-	assign cfg_ok   = hdr_magic && ({hdr_cfg_hi, hdr_cfg_lo} == CFG);
+	assign hdr_cfg  = {hdr_cfg_hi, hdr_cfg_lo};
+	assign cfg_ok   = hdr_magic && ((hdr_cfg & CFG_MASK) == (CFG & CFG_MASK));
 
 	always_ff @(posedge clk) begin
 		if (!rst_n) rom_ok <= 1'b0;
