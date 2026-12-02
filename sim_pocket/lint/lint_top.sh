@@ -8,12 +8,14 @@
 #   sim_pocket/lint/lint_top.sh            Road Riot 4WD (RoadRiot4WD revision)
 #   sim_pocket/lint/lint_top.sh guardian   Guardians of the 'Hood
 #   sim_pocket/lint/lint_top.sh dangerex   Danger Express
+#   sim_pocket/lint/lint_top.sh system     the system bitstream (Guardians and Danger Express)
 # 0 "%Error" lines = clean.
 cd "$(dirname "$0")/../.."
 S=sim_pocket/lint/stubs
 case "$1" in
 	guardian) DEF="+define+G42_GAME_GUARDIAN=1" ;;
 	dangerex) DEF="+define+G42_GAME_DANGEREX=1" ;;
+	system)   DEF="+define+G42_SYSTEM=1" ;;
 	*)        DEF="+define+G42_GAME_ROADRIOT=1" ;;
 esac
 R=rtl
