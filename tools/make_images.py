@@ -5,7 +5,11 @@ Writes, in the Analogue Pocket's graphic format (521 x 165):
     dist/platforms/_images/atari_g42.bin       the placeholder (dist/games.json
                                                placeholder_image)
     dist/platforms/_images/<platform>.bin      one per core in dist/games.json:
-                                               the game's name, maker and year
+                                               the game's name, maker and year (or the
+                                               core's image_subtitle: the system core's
+                                               games); the system core's platform,
+                                               atari_g42, is the placeholder's name, so
+                                               its picture is also the placeholder
 Text only. Replace any of them with a real picture of the same size and format;
 make_release.py uses <platform>.bin if it is there, else the placeholder. An existing
 file is kept unless --force is given. (The author icon, dist/icon.bin, is not made here.)
@@ -94,11 +98,14 @@ def main():
     with open(os.path.join(DIST, "games.json"), encoding="utf-8") as fh:
         table = json.load(fh)
     images = os.path.join(DIST, "platforms", "_images")
-    targets = [(platform_image(font_path, "ATARI G42", "Road Riot 4WD  /  Guardians of the 'Hood  /  Danger Express"),
-                os.path.join(images, table["placeholder_image"]))]
+    targets = []
     for core in table["cores"]:
-        targets.append((platform_image(font_path, core["name"], "%s %d" % (table["manufacturer"], core["year"])),
+        sub = core.get("image_subtitle") or "%s %d" % (table["manufacturer"], core["year"])
+        targets.append((platform_image(font_path, core["name"].upper() if core["bitstream"] == "system" else core["name"], sub),
                         os.path.join(images, core["platform"] + ".bin")))
+    placeholder = os.path.join(images, table["placeholder_image"])
+    if placeholder not in [p for _, p in targets]:
+        targets.insert(0, (platform_image(font_path, "ATARI G42", "Guardians of the 'Hood  /  Danger Express"), placeholder))
     for img, path in targets:
         if os.path.exists(path) and not args.force:
             print(f"kept {os.path.relpath(path, os.path.join(HERE, '..'))} (--force to replace it)")
