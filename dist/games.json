@@ -1,5 +1,5 @@
 {
-    "_comment": "One Pocket core per game, each with its own bitstream (one Quartus revision of src/fpga/AtariG42.qpf per game). make_release.py, pocket_rom_pack.py --release and pocket_release.json (the Pocket release packager) follow this table. Each core gets its own platform (its name in the openFPGA list, its Assets and Saves folders) and its own button names (input.json; the MRAs' buttons and default keys). game_ids: the game id in each .rom's header (the MRA's <rom index=\"1\"> byte 0: 0 Road Riot 4WD, 1 Danger Express, 2 Guardians of the 'Hood) that goes to this core. interact: which Core Settings entries of interact.json it shows. A platform picture in dist/platforms/_images/<platform>.bin is used if present, else placeholder_image.",
+    "_comment": "One Pocket core per game, each with its own bitstream (one Quartus revision of src/fpga/AtariG42.qpf per game), and the system core AtariG42 (revision AtariG42: Guardians of the 'Hood and Danger Express in one bitstream, Road Riot 4WD refused). make_release.py, pocket_rom_pack.py --release and the Pocket release packager's profiles (profiles: one profile file per entry, holding the cores of its bitstreams) follow this table. Each core gets its own platform (its name in the openFPGA list, its Assets and Saves folders) and its own button names (input.json; the MRAs' buttons and default keys). game_ids: the game ids in a .rom's header (the MRA's <rom index=\"1\"> byte 0: 0 Road Riot 4WD, 1 Danger Express, 2 Guardians of the 'Hood) that go to this core; a game can go to a per-game core and to the system core, never to two cores of one profile. interact: which Core Settings entries of interact.json it shows. A platform picture in dist/platforms/_images/<platform>.bin is used if present, else placeholder_image (make_images.py writes text ones; image_subtitle: its second line).",
     "author": "Gm0rk",
     "category": "Arcade",
     "manufacturer": "Atari Games",
@@ -7,8 +7,27 @@
     "bitstreams": {
         "roadriot": "RoadRiot4WD",
         "guardian": "GuardiansOfTheHood",
-        "dangerex": "DangerExpress"
+        "dangerex": "DangerExpress",
+        "system": "AtariG42"
     },
+    "profiles": [
+        {
+            "file": "pocket_release.json",
+            "name": "AtariG42",
+            "bitstreams": [
+                "roadriot",
+                "guardian",
+                "dangerex"
+            ]
+        },
+        {
+            "file": "pocket_release_system.json",
+            "name": "AtariG42_System",
+            "bitstreams": [
+                "system"
+            ]
+        }
+    ],
     "common_buttons": {
         "pad_btn_start": "Start",
         "pad_btn_select": "Coin"
@@ -72,6 +91,29 @@
                 "pad_btn_a": "Fire",
                 "pad_btn_b": "Jump",
                 "pad_btn_x": "Duck"
+            }
+        },
+        {
+            "shortname": "AtariG42",
+            "name": "Atari G42",
+            "description": "Guardians of the 'Hood and Danger Express on Atari G42 hardware",
+            "image_subtitle": "Guardians of the 'Hood  /  Danger Express",
+            "platform": "atari_g42",
+            "year": 1992,
+            "game_ids": [
+                2,
+                1
+            ],
+            "bitstream": "system",
+            "interact": [
+                "Service Mode"
+            ],
+            "buttons": {
+                "pad_btn_a": "Fire / Kick 2",
+                "pad_btn_b": "Jump / Kick 1",
+                "pad_btn_x": "Duck / Punch 2",
+                "pad_btn_y": "Punch 1",
+                "pad_trig_r": "Defend"
             }
         }
     ]
