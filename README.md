@@ -1,5 +1,7 @@
 # Atari G42 for the Analogue Pocket (openFPGA)
 
+<img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Atari_G42_Pocket.jpg" alt="Atari-G42 Logo">
+
 > **AI disclosure:** this core was developed using AI and MAME as a reference.
 > (Claude, by Anthropic - Opus 5.5 & Sonnet 5.5).
 
