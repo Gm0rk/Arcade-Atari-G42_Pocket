@@ -613,7 +613,7 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to dram_a[8]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to dram_a[9]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to dram_a[10]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to dram_a[11]
-# SDRAM (v0.1.5): rtl/sdram.sv's pin registers in the I/O cells, as on the MiSTer, so the pin
+# SDRAM: rtl/mem/sdram.sv's pin registers in the I/O cells (as the T-Unit port), so the pin
 # timing does not depend on placement and core_constraints.sdc's I/O delays hold every compile
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_a[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_ba[*]
@@ -623,7 +623,19 @@ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_cas_n
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_we_n
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to dram_dq[*]
 set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to dram_dq[*]
-set_instance_assignment -name FAST_INPUT_REGISTER ON -to dram_dq[*]
+# SDRAM DQ: the output enable is one register for 16 pins; assigned to the register, the
+# Fitter puts a copy in each pin's I/O cell (Build 3's compile left it in the core, 7.2 ns
+# from the pins). The input register in the I/O cell is the rising-edge one, dq_posedge
+# (the path the SDC times); the falling-edge dq_negedge stays in the core.
+set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to "core_top:ic|g42_pocket:board|sdram:sdram|dq_oe"
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to "core_top:ic|g42_pocket:board|sdram:sdram|dq_posedge[*]"
+set_instance_assignment -name FAST_INPUT_REGISTER OFF -to "core_top:ic|g42_pocket:board|sdram:sdram|dq_negedge[*]"
+# An I/O cell's register cannot have both a synchronous clear and a load: synthesis built
+# sdram dq_oe and g42_sram sram_a that way, and the Fitter left them in the core ("cannot
+# simultaneously use clear and load signals", Build 5's compile). Without synchronous
+# controls the clear and load become logic in front of a plain register, which packs.
+set_instance_assignment -name ALLOW_SYNCH_CTRL_USAGE OFF -to "core_top:ic|g42_pocket:board|sdram:sdram|dq_oe"
+set_instance_assignment -name ALLOW_SYNCH_CTRL_USAGE OFF -to "core_top:ic|g42_pocket:board|g42_sram:sram|sram_a[*]"
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to cram0_*
 set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to cram0_dq[*]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to cram0_dq[*]
@@ -825,6 +837,10 @@ set_global_assignment -name OPTIMIZATION_TECHNIQUE AREA
 # M10K is the Pocket's scarce resource: keep the sound chips' short shift registers in
 # logic (they took 12 M10K for 3,246 bits in the first Guardians compile).
 set_global_assignment -name AUTO_SHIFT_REGISTER_RECOGNITION OFF
+# Infer every RAM as block RAM: with this on (Quartus's default), synthesis moved memories
+# into registers when it counted block RAM as short (four in the first Guardians compile,
+# the renderer's row banks in the second), although the fit had M10K to spare.
+set_global_assignment -name SYNTH_RESOURCE_AWARE_INFERENCE_FOR_BLOCK_RAM OFF
 set_global_assignment -name AUTO_RESOURCE_SHARING ON
 set_global_assignment -name REMOVE_REDUNDANT_LOGIC_CELLS ON
 set_global_assignment -name FINAL_PLACEMENT_OPTIMIZATION ALWAYS
@@ -837,9 +853,9 @@ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bridge_spimiso
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bridge_spimosi
 
 
-# GuardiansOfTheHood: the Guardians of the 'Hood bitstream. The three revisions (RoadRiot4WD, GuardiansOfTheHood,
-# DangerExpress) differ only in this macro, which src/fpga/core/core_top.v turns into the
-# game's configuration; keep the other settings of RoadRiot4WD, DangerExpress in step when one changes.
+# GuardiansOfTheHood: the Guardians of the 'Hood bitstream. The four revisions (RoadRiot4WD, GuardiansOfTheHood,
+# DangerExpress, AtariG42) differ only in this macro, which src/fpga/core/core_top.v turns into the
+# configuration; keep the other settings of RoadRiot4WD, DangerExpress, AtariG42 in step when one changes.
 set_global_assignment -name VERILOG_MACRO "G42_GAME_GUARDIAN=1"
 
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
