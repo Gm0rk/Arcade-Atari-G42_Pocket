@@ -1,0 +1,99 @@
+{
+  "name": "Gm0rk.AtariG42_System",
+  "zip_name": "{name}_{version}",
+  "fallback_image": "dist/platforms/_images/atari_g42.bin",
+  "cores": [
+    {
+      "source": ".",
+      "bitstream": "src/fpga/output_files/AtariG42.rbf",
+      "game_ids": [
+        2,
+        1
+      ],
+      "patch": {
+        "core.json": {
+          "core": {
+            "metadata": {
+              "shortname": "AtariG42",
+              "description": "Guardians of the 'Hood and Danger Express on Atari G42 hardware",
+              "author": "Gm0rk",
+              "platform_ids": [
+                "atari_g42"
+              ]
+            }
+          }
+        },
+        "input.json": {
+          "input": {
+            "controllers": [
+              {
+                "type": "default",
+                "mappings": [
+                  {
+                    "id": 0,
+                    "name": "Fire / Kick 2",
+                    "key": "pad_btn_a"
+                  },
+                  {
+                    "id": 1,
+                    "name": "Jump / Kick 1",
+                    "key": "pad_btn_b"
+                  },
+                  {
+                    "id": 2,
+                    "name": "Duck / Punch 2",
+                    "key": "pad_btn_x"
+                  },
+                  {
+                    "id": 3,
+                    "name": "Punch 1",
+                    "key": "pad_btn_y"
+                  },
+                  {
+                    "id": 4,
+                    "name": "Defend",
+                    "key": "pad_trig_r"
+                  },
+                  {
+                    "id": 5,
+                    "name": "Start",
+                    "key": "pad_btn_start"
+                  },
+                  {
+                    "id": 6,
+                    "name": "Coin",
+                    "key": "pad_btn_select"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "interact.json": {
+          "interact": {
+            "variables": {
+              "$keep": {
+                "name": [
+                  "Service Mode"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "platform": {
+        "category": "Arcade",
+        "name": "Atari G42",
+        "year": 1992,
+        "manufacturer": "Atari Games"
+      },
+      "platform_image": "dist/platforms/_images/atari_g42.bin"
+    }
+  ],
+  "roms": {
+    "plugin": "tools/g42_rom_format.py"
+  },
+  "copy": [
+    "dist/assets"
+  ]
+}
