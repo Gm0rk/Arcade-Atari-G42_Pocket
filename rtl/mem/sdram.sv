@@ -20,7 +20,11 @@
 //      the Pocket only then, since the Pocket starts sending the data slots
 //      at Setup and the loader's FIFO cannot hold a ROM image (the T-Unit
 //      port's v0.1.5 finding);
-//    - DQM is a two-bit pin.
+//    - DQM is a two-bit pin;
+//    - the rising-edge read sample goes through dq_posedge, the I/O cell's
+//      register, so every capture setting loads dout a step after its
+//      sample: a read at a rising-edge setting takes a clock more than on
+//      MiSTer (writes are unchanged).
 //  Modified for Arcade-Atari-G42_Pocket (2026), as listed here.
 //  The Pocket chip's limits checked here at 114.545 MHz (8.73 ns): ACTIVE to
 //  READ/WRITE 4 clocks (tRCD 18 ns); ACTIVE to ACTIVE in a bank 8 or more
@@ -52,7 +56,7 @@
 //  plausible but unstable words. The usable window also depends on the -90
 //  degree SDRAM_CLK phase and on fitter placement, so the capture step
 //  (rd_phase) and edge (rd_half) are runtime inputs; the top level sets them
-//  from a boot-time self-test sweep or the OSD. Margins: Arcade-Atari-G42.sdc.
+//  from a boot-time self-test sweep or the OSD. Margins: core_constraints.sdc.
 //
 //  Clock domain: clk (clk_ram). The requester runs on clk_sys = clk_ram / 2
 //  from the same PLL, phase-aligned, so the crossing is synchronous; ready is
@@ -228,16 +232,29 @@ module sdram (
 	logic [1:0] ready_sr;
 	logic       ready_pend;
 
+	// Pocket: DQ is sampled on every rising edge into dq_posedge, the I/O
+	// cell's input register (the .qsf's FAST_INPUT_REGISTER on it), and dout
+	// loads the sample one step later: a sample at step cap_step is in dout
+	// at cap_end = cap_step + 1. The chip's clock reaches its pin 1.4 to 3.5
+	// ns after clk reaches the I/O cells (the DDIO output and pin; fast and
+	// slow corners of the first compile), so a word is at the register from
+	// up to 1.4 clocks after the clk edge that clocks the chip; the
+	// rising-edge sample 1.5 clocks after it is the one the SDC times (t9 at
+	// the Pocket's delays). On MiSTer dout loaded DQ straight from the pin at
+	// cap_step. Modified for Arcade-Atari-G42_Pocket (2026).
+	logic [15:0] dq_posedge;
+	always_ff @(posedge clk) dq_posedge <= SDRAM_DQ;
+
 	// Falling-edge copy of DQ, half a period (4.36 ns) ahead of the
-	// rising-edge sample; used when rd_half is set.
+	// rising-edge sample; used when rd_half is set. On the Pocket it is a
+	// core register (FAST_INPUT_REGISTER off), an alternative the self-test
+	// tries and the SDC does not time; on MiSTer it was the I/O cell's.
 	logic [15:0] dq_negedge;
 	always_ff @(negedge clk) dq_negedge <= SDRAM_DQ;
 
-	// dq_negedge is packed into the I/O cell (DDIOINCELL). A direct
-	// half-cycle path from there to dout is mostly I/O-to-core routing and
-	// fails timing, so the sample moves into a core register on the next
-	// falling edge and dout loads it one step later (cap_end = cap_step + 1).
-	// The sample time is unchanged: half a clock before step cap_step.
+	// The sample moves into a second register on the next falling edge and
+	// dout loads it one step later (cap_end = cap_step + 1). The sample time
+	// is unchanged: half a clock before step cap_step.
 	logic [15:0] dq_neg2;
 	always_ff @(negedge clk) dq_neg2 <= dq_negedge;
 
@@ -254,13 +271,16 @@ module sdram (
 	logic       rd_half_q;
 	logic [3:0] cap_step;     // step whose edge (or the falling edge
 							  // half a clock before it) is sampled
-	logic [3:0] cap_end;      // step at which dout is loaded
+	logic [3:0] cap_end;      // step at which dout is loaded (reads)
+	logic [3:0] wr_end;       // step at which a write's slot ends: as on
+							  // MiSTer, cap_step + rd_half
 	always_ff @(posedge clk) begin
 		rd_phase_q <= rd_phase;
 		rd_half_q  <= rd_half;
 		cap_step   <= (rd_phase_q == 2'd3) ? 4'd6                   // t7
 										   : 4'd7 + {2'd0, rd_phase_q};
-		cap_end    <= cap_step + {3'd0, rd_half_q};
+		cap_end    <= cap_step + 4'd1;          // Pocket: both edges via a register
+		wr_end     <= cap_step + {3'd0, rd_half_q};
 	end
 
 	assign ready = |ready_sr;
@@ -442,19 +462,20 @@ module sdram (
 				end
 
 				default: begin
-					// dbg_dq probes: DQ at t7..t10, as far as the slot runs.
+					// dbg_dq probes: DQ at t7..t10 (dq_posedge a step later),
+					// as far as the slot runs.
 					if (!req_we) begin
-						if (step == 4'd6) dbg_dq7  <= SDRAM_DQ;
-						if (step == 4'd7) dbg_dq8  <= SDRAM_DQ;
-						if (step == 4'd8) dbg_dq9  <= SDRAM_DQ;
-						if (step == 4'd9) dbg_dq10 <= SDRAM_DQ;
+						if (step == 4'd7)  dbg_dq7  <= dq_posedge;
+						if (step == 4'd8)  dbg_dq8  <= dq_posedge;
+						if (step == 4'd9)  dbg_dq9  <= dq_posedge;
+						if (step == 4'd10) dbg_dq10 <= dq_posedge;
 					end
 
-					// Capture at the runtime-selected step (see cap_end). The
-					// slot also ends here for writes.
-					if (step == cap_end) begin
+					// Capture at the runtime-selected step (see cap_end). A
+					// write's slot ends at wr_end, as on MiSTer.
+					if (step == (req_we ? wr_end : cap_end)) begin
 						if (!req_we)
-							dout <= rd_half_q ? dq_neg2 : SDRAM_DQ;
+							dout <= rd_half_q ? dq_neg2 : dq_posedge;
 						ready_pend <= 1'b1;   // ready follows dout by a clock
 						state      <= S_IDLE;
 						step       <= '0;
