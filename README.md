@@ -1,4 +1,4 @@
-# Atari G42 for the Analogue Pocket (openFPGA)
+# Atari G42 for the Analogue Pocket
 
 <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Atari_G42_Pocket.jpg" alt="Atari-G42 Logo">
 
@@ -78,7 +78,7 @@ it goes back to the game.
 The EEPROM (operator settings, high scores) is saved per game when the
 core is quit; the file is the same as the MiSTer core's `.nvm`.
 
-## Credits and licence
+## Credits and license
 
 - [MAME](https://www.mamedev.org/), the reference for the hardware's behaviour (`atarig42.cpp`
   and the files the MiSTer core lists). No MAME code is compiled into the core.
@@ -90,7 +90,7 @@ core is quit; the file is the same as the MiSTer core's `.nvm`.
   output's form
 
 The core is released under the GNU General Public License v3.0 (`LICENSE`). fx68k, T65, JT51 and
-JT6295 keep their own licences and authorship. `src/fpga/apf/` is Analogue's openFPGA framework
+JT6295 keep their own licenses and authorship. `src/fpga/apf/` is Analogue's openFPGA framework
 from the core template and stays under the licence in its own file headers.
 
 No ROM data is included or distributed.
