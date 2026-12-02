@@ -2,16 +2,18 @@
 """
 make_release.py - lay the cores out as they go on the Pocket's SD card
 
-One Pocket core per game (dist/games.json), each with its own bitstream (one Quartus
+The cores of dist/games.json: one per game, each with its own bitstream (one Quartus
 revision per game in src/fpga/AtariG42.qpf: RoadRiot4WD, GuardiansOfTheHood,
-DangerExpress):
+DangerExpress), and the system core AtariG42 (revision AtariG42: Guardians of the 'Hood
+and Danger Express):
 
     make_release.py --out release
         (every core whose bitstream is in src/fpga/output_files: <revision>.rbf)
     make_release.py --rbf-dir path/to/rbfs --cores RoadRiot4WD,DangerExpress --out release
     make_release.py --profile
-        (writes pocket_release.json, the Pocket release packager's profile, from
-         dist/games.json; run it after changing the table)
+        (writes the Pocket release packager's profiles from dist/games.json: one file per
+         entry of its "profiles", pocket_release.json for the per-game cores and
+         pocket_release_system.json for the system core; run it after changing the table)
 
 writes, for each core whose bitstream is found:
     release/Cores/Gm0rk.<shortname>/   core.json, input.json, interact.json made for the game
@@ -19,7 +21,8 @@ writes, for each core whose bitstream is found:
                                        data.json video.json audio.json variants.json info.txt
                                        as they are, icon.bin, bitstream.rbf_r (bits reversed)
     release/Platforms/<platform>.json, release/Platforms/_images/<platform>.bin
-    release/Assets/<platform>/common/   (the game's .rom files: pocket_rom_pack.py --release)
+    release/Assets/<platform>/common/   (the game's .rom files: pocket_rom_pack.py --release,
+                                        which writes a game to every laid-out core that runs it)
 
 Copy the three folders onto the SD card's root.
 
@@ -53,12 +56,10 @@ def core_dir_name(table, core):
     return '%s.%s' % (table['author'], core['shortname'])
 
 
-def core_for_game(table, game_id):
-    """The core (an entry of the table) that runs a game, by its game id (configuration byte 0); or None."""
-    for c in table['cores']:
-        if game_id in c['game_ids']:
-            return c
-    return None
+def cores_for_game(table, game_id):
+    """The cores (entries of the table) that run a game, by its game id (configuration byte 0):
+    its per-game core, and the system core if it runs the game."""
+    return [c for c in table['cores'] if game_id in c['game_ids']]
 
 
 def bitstream_paths(table, rbf_dir=RBF_DIR):
@@ -137,11 +138,15 @@ def lay_out(root, table, bitstreams, out, only=None, log=print):
     return done
 
 
-def profile(root, table):
-    """The Pocket release packager's profile (pocket_release.json) for the table: one entry per
-    core, with the patches of core.json, input.json and interact.json that core_files makes."""
+def profile(root, table, prof):
+    """The Pocket release packager's profile for one entry of the table's "profiles": one entry
+    per core of its bitstreams, with the patches of core.json, input.json and interact.json
+    that core_files makes. The packager's ROM plug-in sends a game to the one core of the
+    profile whose game_ids hold its id, so a profile never has two cores for one game."""
     cores = []
     for core in table['cores']:
+        if core['bitstream'] not in prof['bitstreams']:
+            continue
         maps = button_maps(table, core)
         entry = {
             'source': '.',
@@ -161,8 +166,11 @@ def profile(root, table):
         if os.path.isfile(os.path.join(root, own)):
             entry['platform_image'] = own.replace(os.sep, '/')
         cores.append(entry)
+    ids = [i for c in cores for i in c['game_ids']]
+    if len(ids) != len(set(ids)):
+        raise ValueError('%s: two cores run the same game' % prof['file'])
     return {
-        'name': '%s.AtariG42' % table['author'],
+        'name': '%s.%s' % (table['author'], prof['name']),
         'zip_name': '{name}_{version}',
         'fallback_image': 'dist/platforms/_images/%s' % table['placeholder_image'],
         'cores': cores,
@@ -174,18 +182,20 @@ def profile(root, table):
 def main():
     table = load_table()
     names = [c['shortname'] for c in table['cores']]
-    ap = argparse.ArgumentParser(description='Lay the per-game cores out for the SD card.')
+    ap = argparse.ArgumentParser(description='Lay the cores out for the SD card.')
     ap.add_argument('--rbf-dir', default=RBF_DIR,
                     help='folder with the Quartus bitstreams, <revision>.rbf (default src/fpga/output_files)')
     ap.add_argument('--cores', help='only these cores, comma separated (%s)' % ','.join(names))
     ap.add_argument('--out', default='release')
     ap.add_argument('--profile', action='store_true',
-                    help='write pocket_release.json from dist/games.json instead of laying out')
+                    help="write the packager's profiles (dist/games.json profiles) instead of laying out")
     a = ap.parse_args()
     if a.profile:
-        with open(os.path.join(ROOT, 'pocket_release.json'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(json.dumps(profile(ROOT, table), indent=2) + '\n')
-        print('wrote pocket_release.json (%d cores)' % len(table['cores']))
+        for prof in table['profiles']:
+            p = profile(ROOT, table, prof)
+            with open(os.path.join(ROOT, prof['file']), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(json.dumps(p, indent=2) + '\n')
+            print('wrote %s (%s, %d cores)' % (prof['file'], p['name'], len(p['cores'])))
         return
     only = set(a.cores.split(',')) if a.cores else None
     if only and only - set(names):
