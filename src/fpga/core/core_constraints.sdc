@@ -48,21 +48,29 @@ set_clock_groups -asynchronous \
 #
 # Read data: the capture point is chosen at run time by the SDRAM self-test
 # (rtl/mem/g42_sdram_selftest.sv): eight settings 4.4 ns apart, the rising
-# edges of clk_ram at steps t7-t10 straight into dout and the falling edges
-# half a clock before them through dq_negedge (rtl/mem/sdram.sv rd_phase,
-# rd_half). With the chip clocked by clk_ram inverted, a word is on DQ from
-# tAC after a chip edge (a clk_ram falling edge) to tOH after the next, and
-# the falling-edge sample a clock after the chip's edge is the one in the
-# middle of that window on paper: that path (into dq_negedge, in the I/O
-# cell) is timed with the chip's figures and the default one-clock
-# relationship. The rising-edge samples are alternatives the self-test uses
-# only if they read correctly; they are not timed (the analyser would check
-# them half a clock after the chip's edge, where no sample is meant to be).
+# edges of clk_ram at steps t7-t10 through dq_posedge (the I/O cell's input
+# register) and the falling edges half a clock before them through
+# dq_negedge (rtl/mem/sdram.sv rd_phase, rd_half). The chip is clocked by
+# clk_ram inverted; its clock reaches the pin 1.4 ns (fast corner) to 3.5 ns
+# (slow) after clk_ram reaches the I/O cells, so a word is at dq_posedge
+# from tAC after the chip's edge plus that, to tOH after the next edge plus
+# that. By the first Pocket compile's delays, the falling-edge sample one
+# clock after the chip's edge is 3.7 ns too early at slow 85 C (the path
+# this file timed then) and the next one too late at fast 0 C; the
+# rising-edge sample one and a half clocks after the chip's edge is inside
+# the window at every corner, with about 0.7 ns of setup (slow 85 C) and
+# 0.5 ns of hold (fast 0 C) to spare (the T-Unit port's capture point
+# too). That path is timed: setup one clock later than
+# the default relationship, hold on the edge before it (the next word must
+# not reach the register before that edge's hold time). The falling-edge
+# samples are alternatives the self-test uses only if they read correctly;
+# they are not timed.
 # ---------------------------------------------------------------------------
 set_input_delay -clock sdram_clk -max [expr {5.5 + 0.2 + 0.2}] [get_ports {dram_dq[*]}]
 set_input_delay -clock sdram_clk -min 2.5                     [get_ports {dram_dq[*]}]
-set_false_path -from [get_ports {dram_dq[*]}] -to [get_registers {*|sdram:sdram|dout[*]}]
-set_false_path -from [get_ports {dram_dq[*]}] -to [get_registers {*|sdram:sdram|dbg_dq*}]
+set_multicycle_path -setup -end 2 -from [get_clocks {sdram_clk}] \
+ -to [get_registers {*|sdram:sdram|dq_posedge[*]}]
+set_false_path -from [get_ports {dram_dq[*]}] -to [get_registers {*|sdram:sdram|dq_negedge[*]}]
 
 foreach dram_grp {
 	{dram_a[*]}
@@ -109,6 +117,22 @@ set_multicycle_path -from [get_registers {*u_board|u_cpu|*}] -to [get_registers 
 # (CE_GAP). Change the two together.
 set_multicycle_path -from [get_registers {*u_jsa3|u_cpu|*}] -to [get_registers {*u_jsa3|u_cpu|*}] -setup -end 8
 set_multicycle_path -from [get_registers {*u_jsa3|u_cpu|*}] -to [get_registers {*u_jsa3|u_cpu|*}] -hold  -end 7
+
+# YM2151 (jt51): the two inputs of its pitch modulation, the channel registers
+# (jt51_reg_ch: kc, kf, pms) and the LFO's output (jt51_lfo pm), to its phase
+# generator (jt51_pg keycode_II): 13 logic levels, 18.3 ns at slow 0 C. Build 5
+# (Guardians) failed from jt51_reg_ch by 1.1 ns; with that one given two
+# clocks, Build 6 failed from jt51_lfo pm by 0.2 ns (Guardians) and 1.4 ns
+# (Danger Express), the only failing clk_sys paths in both. Every end loads
+# only on jt51's cen_p1: jt51_reg_ch's outputs in its one "if (cen)" block,
+# jt51_lfo's pm in its "else if (cen)" block, every jt51_pg register in
+# "if (cen)" (its sep32 probes are simulation only); jt51 gives all three
+# cen_p1, which g42_jsa3 makes from ce_ym (g42_ce: one clock in 16) and every
+# other ce_ym: one clock in 32.
+set_multicycle_path -from [get_registers {*|jt51_reg_ch:u_csr_ch|*}] -to [get_registers {*|jt51:u_ym|jt51_pg:u_pg|*}] -setup -end 2
+set_multicycle_path -from [get_registers {*|jt51_reg_ch:u_csr_ch|*}] -to [get_registers {*|jt51:u_ym|jt51_pg:u_pg|*}] -hold  -end 1
+set_multicycle_path -from [get_registers {*|jt51:u_ym|jt51_lfo:u_lfo|pm[*]}] -to [get_registers {*|jt51:u_ym|jt51_pg:u_pg|*}] -setup -end 2
+set_multicycle_path -from [get_registers {*|jt51:u_ym|jt51_lfo:u_lfo|pm[*]}] -to [get_registers {*|jt51:u_ym|jt51_pg:u_pg|*}] -hold  -end 1
 
 # ---------------------------------------------------------------------------
 # After a fit, check the SDRAM paths in full (timing_paths.tcl lists them in
