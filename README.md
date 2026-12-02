@@ -26,8 +26,8 @@ Riot 4WD is not in it). One Quartus project builds them, one revision each.
 
 | Game | Pocket core | Sets | Title Screen | Gameplay |
 |---|---|---|---|---|
-| Danger Express (prototype) | `Gm0rk.DangerExpress` | dangerex | | |
-| Guardians of the 'Hood | `Gm0rk.GuardiansOfTheHood` | guardian | | |
+| Danger Express (prototype) | `Gm0rk.DangerExpress` | dangerex | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/DangerExpress.png" width="300" alt="Danger Express title screen"> | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/DangerExpress2.png" width="300" alt="Danger Express gameplay"> |
+| Guardians of the 'Hood | `Gm0rk.GuardiansOfTheHood` | guardian | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Guardians.png" width="300" alt="Guardians title screen"> | <img src="https://github.com/Gm0rk/arcade-atari-g42_pocket/blob/main/images/Guardians2.png" width="300" alt="Guardians gameplay"> |
 | Road Riot 4WD | `Gm0rk.RoadRiot4WD` | roadriot, roadriota, roadriotb | | |
 
 The system core, `Gm0rk.AtariG42` (platform "Atari G42"), runs guardian and dangerex from its
