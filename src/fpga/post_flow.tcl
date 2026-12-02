@@ -4,18 +4,19 @@
 #
 # After a compilation that reached the timing analysis, runs timing_paths.tcl
 # with quartus_sta: writes output_files/<revision>.paths.txt (the worst setup
-# paths, see that file), for any of the three revisions: RoadRiot4WD,
-# GuardiansOfTheHood, DangerExpress (one bitstream per game). Takes a minute or two. A problem is a warning in the
+# paths, see that file), for any of the four revisions: RoadRiot4WD,
+# GuardiansOfTheHood, DangerExpress (one bitstream per game) and AtariG42 (Guardians and Danger
+# Express). Takes a minute or two. A problem is a warning in the
 # Messages window; it never fails the build.
 #
-# Hooked up in the three revisions' .qsf:
+# Hooked up in the four revisions' .qsf:
 #   set_global_assignment -name POST_FLOW_SCRIPT_FILE "quartus_sh:post_flow.tcl"
 # By hand, without recompiling: quartus_sta -t timing_paths.tcl
 # Adapted from the T-Unit Pocket port's post_flow.tcl.
 #
 # --------------------------------------------------------------------------
 
-set post_revisions {RoadRiot4WD GuardiansOfTheHood DangerExpress}
+set post_revisions {RoadRiot4WD GuardiansOfTheHood DangerExpress AtariG42}
 set post_dir      [file dirname [file normalize [info script]]]
 
 proc post_msg {type text} {
