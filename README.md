@@ -5,11 +5,8 @@
 > **AI disclosure:** this core was developed using AI, Gm0rk's Atari G42 MiSTer core, and MAME as a reference.
 > (Claude, by Anthropic - Opus 5.5 & Sonnet 5.5).
 
-A port of the [Arcade-Atari-G42 MiSTer core](https://github.com/Gm0rk/Arcade-Atari-G42_MiSTer)
-(Build 8) to the Analogue Pocket, built on the openFPGA core template. One Pocket core per game,
-each with its own bitstream, name, button labels and folders: **Guardians of the 'Hood** and
-**Danger Express**; and a system core, **Atari G42**, one bitstream for both (the game is the ROM
-file loaded). One Quartus project builds them, one revision each.
+A port of [Gm0rk's Atari-G42 MiSTer core](https://github.com/Gm0rk/Arcade-Atari-G42_MiSTer) to the Analogue Pocket.
+**Guardians of the 'Hood** and **Danger Express**.
 
 ## Games
 
@@ -33,7 +30,7 @@ own `Assets/atari_g42/common/` folder; a per-game core and the system core can b
 | `src/fpga/` | Quartus project `AtariG42.qpf`: revisions `GuardiansOfTheHood`, `DangerExpress`, `AtariG42` (system); `core/core_top.v`, the PLL, the SDC, Analogue's `apf/` framework, `clean.bat` |
 | `rtl/` | the G42 core's RTL (MiSTer Build 8), with the Pocket build options |
 | `rtl/pocket/` | the Pocket glue: the board wrapper, ROM loader, save slot, PSRAM and SRAM controllers, video and audio out |
-| `tools/` | `make_release.py` (each core), `pocket_rom_pack.py` (MRA + MAME zip -> `.rom`), `g42_rom_format.py`, `rbf_reverse.py`, `make_images.py` |
+| `tools/` | `make_release.py` (each core), `pocket_rom_pack.py` (MRA + MAME zip -> `.rom`), `g42_rom_format.py`, `pocket_rom_builder/` (the Pocket ROM Builder app and its readme), `rbf_reverse.py`, `make_images.py` |
 | `sim_pocket/` | lint script, the Pocket board simulation, the memories against the MiSTer core's (Verilator) |
 | `mra/` | the MRAs (used by the packer) |
 
@@ -54,6 +51,13 @@ own `Assets/atari_g42/common/` folder; a per-game core and the system core can b
 ROM zips are not included. The packer checks the image's md5 against the MRA. Given a folder
 (your MAME roms folder), it reads only the zips the MRA names, as MiSTer does. Which files each
 core needs: `docs/POCKET_PORT.md`, "Packaging".
+
+## Building ROM files with "Pocket ROM Builder"
+
+The `.rom` files can also be built with "Pocket ROM Builder",
+[`pocket_rom_builder_gui.py`](tools/pocket_rom_builder/pocket_rom_builder_gui.py) in
+`tools/pocket_rom_builder`: a window where you pick the MRA folder and your MAME zips, tick the
+games and build. How to use it: [its readme](tools/pocket_rom_builder/README.md).
 
 ## Controls
 
