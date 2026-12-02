@@ -3,9 +3,9 @@
 # timing_paths.tcl - list the worst setup paths of the last compilation
 #
 # Run after every compilation by post_flow.tcl (POST_FLOW_SCRIPT_FILE in
-# the three revisions' .qsf). By hand, from this folder (src/fpga) and without recompiling:
+# the four revisions' .qsf). By hand, from this folder (src/fpga) and without recompiling:
 #   quartus_sta -t timing_paths.tcl                      (revision RoadRiot4WD)
-#   quartus_sta -t timing_paths.tcl GuardiansOfTheHood   (or DangerExpress)
+#   quartus_sta -t timing_paths.tcl GuardiansOfTheHood   (or DangerExpress, AtariG42)
 # (quartus_sta is in the Quartus bin64 folder, e.g.
 #  C:\intelFPGA_lite\18.1\quartus\bin64\quartus_sta.exe)
 #
