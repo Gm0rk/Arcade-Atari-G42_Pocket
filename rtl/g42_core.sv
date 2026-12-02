@@ -33,6 +33,13 @@
 //                     constant propagation (the ASIC65 DSP, the ADC, the
 //                     other SLOOP). No configuration download is needed; the
 //                     object prescan starts when the ROM download ends.
+//    CFG_MASK         with CFG_CONST, the bits of CFG_VALUE that are fixed;
+//                     the others come from cfg_hdr (the Pocket ROM file's
+//                     header, which arrives before the image). All ones for
+//                     a game's own bitstream; the system bitstream fixes the
+//                     bits Guardians and Danger Express share.
+//    NO_RR            Road Riot 4WD is never loaded: its input wiring goes
+//                     (the system bitstream, whose loader refuses its files).
 //    PRESCAN_ENTRIES  the RLE size table, sized to the game's objects
 //    TRUTH_AW         the SDRAM self-test sweep length (g42_sdram_selftest)
 //    EXT_PROG         68000 program ROM in PSRAM (g42_top, xprog port)
@@ -56,6 +63,8 @@ module g42_core
 	parameter [47:0] BUILD_DATE = "000000",  // "YYMMDD" from build_id.v
 	parameter bit CFG_CONST      = 1'b0,     // 1: configuration fixed to CFG_VALUE
 	parameter [63:0] CFG_VALUE   = 64'd0,    // g42_cfg_t's bits (a plain vector: Quartus 18.1)
+	parameter [63:0] CFG_MASK    = 64'hFFFF_FFFF_FFFF_FFFF, // with CFG_CONST: CFG_VALUE's fixed bits, the rest cfg_hdr's
+	parameter bit NO_RR          = 1'b0,     // 1: no Road Riot 4WD
 	parameter int PRESCAN_ENTRIES = 5120,    // RLE size table (>= the game's objects)
 	parameter int TRUTH_AW       = 12,       // SDRAM self-test sweep: 2^n words
 	parameter bit EXT_PROG       = 1'b0,     // program ROM on the xprog port
@@ -66,6 +75,8 @@ module g42_core
 	input  wire         reset_in,            // framework reset, OSD reset, user button
 	input  wire         run_gate,            // the game leaves reset only in a clock with
 	                                         // this high (Pocket: its idle frames' start); 1 on MiSTer
+	input  wire [63:0]  cfg_hdr,             // CFG_CONST: the configuration bits CFG_MASK leaves
+	                                         // open (Pocket: the ROM file's header); 0 on MiSTer
 
 	// ---- OSD options ------------------------------------------------------------
 	input  wire         service,             // Service Menu: test switch on
@@ -224,7 +235,7 @@ module g42_core
 		.rom_loaded     (rom_loaded)
 	);
 
-	assign cfg       = CFG_CONST ? CFG_VALUE : cfg_ld;
+	assign cfg       = CFG_CONST ? ((CFG_VALUE & CFG_MASK) | (cfg_hdr & ~CFG_MASK)) : cfg_ld;
 	wire   cfg_valid = CFG_CONST || cfg_valid_ld;
 
 	// One pulse when a ROM download completes. It comes while the consumers
@@ -280,7 +291,7 @@ module g42_core
 	end
 
 	wire [7:0] game_id = cfg.game_id;
-	wire       is_rr   = (game_id == GAME_ROADRIOT);
+	wire       is_rr   = !NO_RR && (game_id == GAME_ROADRIOT);
 
 	// The OSD shows its Controls page (wheel sensitivity) only for Road Riot.
 	assign game_rr = is_rr;
@@ -475,11 +486,9 @@ module g42_core
 
 	logic [15:0] in0, in1;
 	always_comb begin
-		case (game_id)
-			GAME_ROADRIOT: begin in0 = rr_in0;              in1 = 16'hFFFF;            end
-			GAME_DANGEREX: begin in0 = dx_port(joystick_0); in1 = dx_port(joystick_1); end
-			default:       begin in0 = gh_in0;              in1 = gh_in1;              end
-		endcase
+		if (is_rr)                          begin in0 = rr_in0;              in1 = 16'hFFFF;            end
+		else if (game_id == GAME_DANGEREX)  begin in0 = dx_port(joystick_0); in1 = dx_port(joystick_1); end
+		else                                begin in0 = gh_in0;              in1 = gh_in1;              end
 	end
 
 	// IN2: 7 VBLANK (low during VBLANK), 6 test switch, 5 command latch full,
