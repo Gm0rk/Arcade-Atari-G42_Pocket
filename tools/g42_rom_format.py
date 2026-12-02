@@ -9,8 +9,10 @@ ROM format plug-in for pocket_packager.py: the .rom for the Atari G42 cores' dat
     0x1000  the image (MRA <rom index="0">), padded to 4 bytes
 
 Byte 0 of the configuration is the game id (0 Road Riot 4WD, 1 Danger Express, 2 Guardians
-of the 'Hood). The core that runs a game is the profile entry whose "game_ids" holds its id;
-each core's bitstream runs only files of its own game.
+of the 'Hood). The core that runs a game is the profile entry whose "game_ids" holds its id.
+The per-game cores (pocket_release.json) run only files of their own game; the system core
+(pocket_release_system.json, its own profile) runs Guardians of the 'Hood and Danger Express
+and refuses Road Riot 4WD, which raises here as no core of that profile runs it.
 
 Copyright (C) 2026 Gm0rk - GPL-3.0-or-later
 """
