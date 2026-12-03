@@ -59,25 +59,6 @@ The `.rom` files can also be built with "Pocket ROM Builder",
 `tools/pocket_rom_builder`: a window where you pick the MRA folder and your MAME zips, tick the
 games and build. How to use it: [its readme](tools/pocket_rom_builder/README.md).
 
-## Controls
-
-D-pad = joystick, Select = coin, Start = start, L2 (held) = test switch. Controllers 1 to 3 on
-the dock are players 1 to 3 (Guardians).
-
-| Game | Buttons |
-|---|---|
-| Guardians of the 'Hood | Y Punch 1, B Kick 1, R Defend, X Punch 2, A Kick 2 |
-| Danger Express | A Fire, B Jump, X Duck |
-
-The system core maps the buttons for the game whose ROM file is loaded, as above; its labels name
-both games' uses (A "Fire / Kick 2", B "Jump / Kick 1", X "Duck / Punch 2", Y "Punch 1", R
-"Defend").
-
-Core Settings > Service Mode is the test switch: ticked, the game shows its test menu; unticked,
-it goes back to the game.
-The EEPROM (operator settings, high scores) is saved per game when the
-core is quit; the file is the same as the MiSTer core's `.nvm`.
-
 ## Credits and license
 
 - [MAME](https://www.mamedev.org/), the reference for the hardware's behaviour (`atarig42.cpp`
